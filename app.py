@@ -44,17 +44,9 @@ HTML = """<!doctype html>
 
 class RequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path == "/health":
-            body = b"OK"
-            content_type = "text/plain; charset=utf-8"
-        elif self.path == "/":
-            body = HTML.encode("utf-8")
-            content_type = "text/html; charset=utf-8"
-        else:
-            self.send_error(404, "Recurso no encontrado")
-            return
+        status, content_type, body = response_for(self.path)
 
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -62,6 +54,15 @@ class RequestHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format_string, *args):
         print(f"{self.address_string()} - {format_string % args}")
+
+
+def response_for(path: str) -> tuple[int, str, bytes]:
+    """Devuelve el estado, el tipo de contenido y el cuerpo para una ruta."""
+    if path == "/health":
+        return 200, "text/plain; charset=utf-8", b"OK"
+    if path == "/":
+        return 200, "text/html; charset=utf-8", HTML.encode("utf-8")
+    return 404, "text/plain; charset=utf-8", b"Recurso no encontrado"
 
 
 if __name__ == "__main__":
